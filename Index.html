@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solicitud de Salida de Campo – EPMV</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  /* RESUMEN MODAL */
+  .modal-resumen {
+    max-width: 560px;
+    width: 94%;
+    padding: 0;
+    text-align: left;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .modal-header-bar {
+    background: var(--verde);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-header-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: white;
+  }
+  .modal-close {
+    background: rgba(255,255,255,0.12);
+    border: none;
+    color: white;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .modal-close:hover { background: rgba(192,57,43,0.55); }
+  .modal-body {
+    padding: 20px 24px 24px;
+    max-height: 72vh;
+    overflow-y: auto;
+  }
+  .alert-modal {
+    background: #e8f2fb;
+    border: 1px solid #b5d4f4;
+    color: #0c447c;
+    padding: 10px 14px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 18px;
+    line-height: 1.5;
+  }
+  .rv-section { margin-bottom: 16px; }
+  .rv-titulo {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--verde);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rv-titulo::after { content:''; flex:1; height:1px; background: var(--verde-border); }
+  .rv-row {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 6px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--gris-linea);
+    font-size: 13px;
+  }
+  .rv-row:last-child { border-bottom: none; }
+  .rv-key { color: var(--texto-mid); font-weight: 500; }
+  .rv-val { color: var(--texto); font-weight: 600; }
+  .rv-salida-bloque {
+    background: var(--verde-pale);
+    border: 1px solid var(--verde-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .rv-salida-num {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--verde);
+    margin-bottom: 8px;
+  }
+  .btn-download-pdf {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 24px;
+    background: var(--verde);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: all 0.2s;
+  }
+  .btn-download-pdf:hover {
+    background: var(--verde-mid);
+    box-shadow: 0 4px 16px rgba(26,74,46,0.28);
+    transform: translateY(-1px);
+  }
+</style>
+<style>
+  :root {
+    --verde: #1a4a2e;
+    --verde-mid: #2d6a45;
+    --verde-light: #3d8a5c;
+    --verde-pale: #e8f2ec;
+    --verde-border: #b5d4c0;
+    --dorado: #c8a84b;
+    --dorado-light: #e8c96a;
+    --crema: #faf7f0;
+    --texto: #1c2b1e;
+    --texto-mid: #4a5c4e;
+    --blanco: #ffffff;
+    --gris-linea: #d0ddd4;
+    --rojo: #c0392b;
+    --sombra: 0 4px 24px rgba(26,74,46,0.10);
+    --sombra-lg: 0 12px 48px rgba(26,74,46,0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #f0ede6;
+    background-image:
+      radial-gradient(ellipse at 20% 0%, rgba(26,74,46,0.06) 0%, transparent 55%),
+      radial-gradient(ellipse at 80% 100%, rgba(200,168,75,0.08) 0%, transparent 55%);
+    min-height: 100vh;
+    color: var(--texto);
+    padding: 32px 16px 60px;
+  }
+
+  .wrapper {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--verde);
+    border-radius: 12px 12px 0 0;
+    padding: 28px 40px 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    right: -20px; top: -30px;
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: rgba(200,168,75,0.10);
+  }
+  .header-logo {
+    width: 64px; height: 64px;
+    background: var(--dorado);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-family: 'Crimson Pro', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--verde);
+    letter-spacing: -0.5px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+  }
+  .header-text h1 {
+    font-family: 'Crimson Pro', serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--blanco);
+    line-height: 1.15;
+    letter-spacing: -0.3px;
+  }
+  .header-text p {
+    font-size: 12.5px;
+    color: rgba(255,255,255,0.65);
+    font-weight: 400;
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--blanco);
+    padding: 36px 40px 32px;
+    box-shadow: var(--sombra);
+  }
+  .card + .card { border-top: 1px solid var(--gris-linea); }
+
+  /* SECCION */
+  .seccion-titulo {
+    font-family: 'Crimson Pro', serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--verde);
+    text-transform: uppercase;
+    letter-spacing: 1.8px;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--verde-border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .seccion-titulo .num {
+    background: var(--verde);
+    color: var(--blanco);
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* GRID CAMPOS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px 28px; }
+  .span-2 { grid-column: span 2; }
+
+  .campo { display: flex; flex-direction: column; gap: 6px; }
+  .campo label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--texto-mid);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .campo input, .campo select {
+    border: 1.5px solid var(--gris-linea);
+    border-radius: 7px;
+    padding: 10px 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--texto);
+    background: var(--crema);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .campo input:focus, .campo select:focus {
+    border-color: var(--verde-light);
+    box-shadow: 0 0 0 3px rgba(61,138,92,0.12);
+    background: var(--blanco);
+  }
+  .campo select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%232d6a45' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 13px center;
+    padding-right: 36px;
+  }
+
+  /* PLAN TOGGLE */
+  .plan-toggle {
+    display: flex;
+    gap: 0;
+    border: 1.5px solid var(--gris-linea);
+    border-radius: 7px;
+    overflow: hidden;
+    background: var(--crema);
+  }
+  .plan-toggle button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--texto-mid);
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .plan-toggle button.activo {
+    background: var(--verde);
+    color: var(--blanco);
+    font-weight: 600;
+  }
+  .plan-toggle button:not(.activo):hover { background: var(--verde-pale); }
+
+  /* SALIDAS LIST */
+  .salidas-container { display: flex; flex-direction: column; gap: 20px; }
+
+  .salida-item {
+    border: 1.5px solid var(--verde-border);
+    border-radius: 10px;
+    background: var(--verde-pale);
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .salida-item:hover { box-shadow: var(--sombra); }
+
+  .salida-header {
+    background: var(--verde);
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .salida-header span {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.85);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .btn-eliminar {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.75);
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    line-height: 1;
+  }
+  .btn-eliminar:hover {
+    background: rgba(192,57,43,0.6);
+    color: white;
+    border-color: transparent;
+  }
+
+  .salida-body { padding: 20px 18px; }
+
+  .badge-asignatura {
+    display: inline-block;
+    background: var(--verde);
+    color: var(--dorado-light);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  /* BOTÓN AGREGAR */
+  .btn-agregar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: transparent;
+    border: 2px dashed var(--verde-border);
+    border-radius: 10px;
+    padding: 14px 22px;
+    color: var(--verde-mid);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s;
+  }
+  .btn-agregar:hover {
+    border-color: var(--verde-light);
+    background: var(--verde-pale);
+    color: var(--verde);
+  }
+  .btn-agregar .icon {
+    width: 28px; height: 28px;
+    background: var(--verde);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  /* RESUMEN */
+  .resumen-box {
+    background: var(--verde-pale);
+    border: 1.5px solid var(--verde-border);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin-top: 8px;
+  }
+  .resumen-box h4 {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--verde);
+    margin-bottom: 12px;
+  }
+  .resumen-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .resumen-stat {
+    background: white;
+    border-radius: 7px;
+    padding: 10px 14px;
+    border: 1px solid var(--gris-linea);
+  }
+  .resumen-stat .val {
+    font-family: 'Crimson Pro', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--verde);
+    line-height: 1;
+  }
+  .resumen-stat .lbl {
+    font-size: 10.5px;
+    color: var(--texto-mid);
+    font-weight: 500;
+    margin-top: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  /* FOOTER BOTONES */
+  .footer-card {
+    background: var(--crema);
+    border-top: 1px solid var(--gris-linea);
+    padding: 24px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 0 0 12px 12px;
+    box-shadow: var(--sombra);
+  }
+  .footer-note {
+    font-size: 11.5px;
+    color: var(--texto-mid);
+    max-width: 300px;
+    line-height: 1.5;
+  }
+  .btn-group { display: flex; gap: 12px; }
+
+  .btn {
+    padding: 11px 26px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .btn-secundario {
+    background: var(--blanco);
+    border: 1.5px solid var(--gris-linea);
+    color: var(--texto-mid);
+  }
+  .btn-secundario:hover {
+    border-color: var(--verde-mid);
+    color: var(--verde);
+  }
+  .btn-enviar {
+    background: var(--dorado);
+    color: var(--verde);
+  }
+  .btn-enviar:hover {
+    background: var(--dorado-light);
+    box-shadow: 0 4px 16px rgba(200,168,75,0.35);
+    transform: translateY(-1px);
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26,74,46,0.55);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(3px);
+  }
+  .modal-overlay.visible { display: flex; }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.94) translateY(10px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal { animation: modalIn 0.25s ease; }
+
+  /* VALIDATION */
+  .campo input.error, .campo select.error {
+    border-color: var(--rojo);
+    box-shadow: 0 0 0 3px rgba(192,57,43,0.10);
+  }
+  .error-msg {
+    font-size: 11px;
+    color: var(--rojo);
+    font-weight: 500;
+    display: none;
+  }
+  .error-msg.visible { display: block; }
+
+  /* ANIMACIÓN ENTRADA */
+  .salida-item {
+    animation: itemIn 0.28s cubic-bezier(0.34,1.3,0.64,1);
+  }
+  @keyframes itemIn {
+    from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-logo">EPMV</div>
+    <div class="header-text">
+      <h1>Solicitud de Salida de Campo</h1>
+      <p>Escuela Profesional de Medicina Veterinaria · URP</p>
+    </div>
+  </div>
+
+  <!-- SECCION 1: DATOS DEL DOCENTE -->
+  <div class="card">
+    <div class="seccion-titulo">
+      <span class="num">1</span>
+      Datos del Docente
+    </div>
+    <div class="grid-2">
+      <div class="campo span-2">
+        <label>Nombre Completo del Docente *</label>
+        <input type="text" id="docente" placeholder="Ej: Dr. Juan Pérez Flores" />
+        <span class="error-msg" id="err-docente">Ingrese el nombre del docente</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECCION 2: SALIDAS DE CAMPO -->
+  <div class="card">
+    <div class="seccion-titulo">
+      <span class="num">2</span>
+      Salidas de Campo Programadas
+    </div>
+
+    <div class="salidas-container" id="salidas-container"></div>
+
+    <div style="margin-top:16px;">
+      <button class="btn-agregar" onclick="agregarSalida()">
+        <span class="icon">+</span>
+        Agregar otra salida de campo
+      </button>
+    </div>
+
+    <!-- RESUMEN -->
+    <div class="resumen-box" style="margin-top:24px;">
+      <h4>Resumen de la solicitud</h4>
+      <div class="resumen-grid">
+        <div class="resumen-stat">
+          <div class="val" id="res-salidas">0</div>
+          <div class="lbl">Salidas programadas</div>
+        </div>
+        <div class="resumen-stat">
+          <div class="val" id="res-alumnos">0</div>
+          <div class="lbl">Total alumnos</div>
+        </div>
+        <div class="resumen-stat">
+          <div class="val" id="res-lugares">0</div>
+          <div class="lbl">Lugares distintos</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer-card">
+    <p class="footer-note">
+      Verifique los datos antes de generar el documento oficial.
+    </p>
+    <div class="btn-group">
+      <button class="btn btn-secundario" onclick="limpiarFormulario()">Limpiar</button>
+      <button class="btn btn-enviar" onclick="abrirResumen()">Ver resumen y descargar →</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL RESUMEN -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal modal-resumen">
+    <div class="modal-header-bar">
+      <div class="modal-header-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="20" height="20"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Revisar y descargar
+      </div>
+      <button class="modal-close" onclick="cerrarModal()">×</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="alert-modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Verifique la información antes de generar el documento. Deberá firmarlo y presentarlo en la secretaría de la EPMV.
+      </div>
+
+      <div class="rv-section">
+        <h4 class="rv-titulo">Docente</h4>
+        <div class="rv-row"><div class="rv-key">Nombre</div><div class="rv-val" id="rv-docente">—</div></div>
+      </div>
+
+      <div class="rv-section">
+        <h4 class="rv-titulo">Salidas programadas</h4>
+        <div id="rv-salidas-lista"></div>
+      </div>
+
+      <button class="btn-download-pdf" onclick="generarPDF()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Descargar Solicitud (PDF)
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── ASIGNATURAS (según Planes Curriculares oficiales) ─────────
+// Plan 24 — códigos MV-101 a MV-1001
+const PLAN24 = [
+  "MV-101 Manejo Veterinario",
+  "MV-102 Introducción a las Ciencias Veterinarias",
+  "MV-103 Química",
+  "MV-201 Bioquímica",
+  "MV-202 Biología Celular",
+  "MV-301 Zootecnia General",
+  "MV-302 Anatomía Veterinaria",
+  "MV-303 Histología Animal",
+  "MV-304 Bioestadística",
+  "MV-401 Microbiología Veterinaria",
+  "MV-402 Inmunología Veterinaria",
+  "MV-403 Deontología y Legislación Veterinaria",
+  "MV-404 Fisiología Animal",
+  "MV-405 Alimentación y Nutrición Animal",
+  "MV-406 Diseño Estadístico",
+  "MV-501 Patología Veterinaria I",
+  "MV-502 Control de Calidad e Inocuidad de los Alimentos",
+  "MV-503 Farmacología y Toxicología Veterinaria",
+  "MV-504 Patología Clínica Veterinaria",
+  "MV-505 Semiología Veterinaria",
+  "MV-506 Biotecnología de la Reproducción y Mejoramiento Animal",
+  "MV-507 Experiencia Supervisada I",
+  "MV-601 Patología Veterinaria II",
+  "MV-602 Diagnóstico por Imágenes",
+  "MV-603 Etología y Bienestar Animal",
+  "MV-604 Anestesiología y Preoperatoria",
+  "MV-605 Obstetricia y Enfermedades Reproductivas",
+  "MV-606 Parasitología y Enfermedades Parasitarias",
+  "MV-701 Sanidad y Producción de Cuyes y Conejos",
+  "MV-702 Metodología de la Investigación",
+  "MV-703 Enfermedades Infecciosas de los Animales Domésticos",
+  "MV-704 Clínica Quirúrgica de Animales Menores",
+  "MV-705 Clínica de Animales Silvestres y Exóticos",
+  "MV-706 Patología Aviar",
+  "MV-707 Experiencia Supervisada II",
+  "MV-801 Sanidad y Producción Avícola",
+  "MV-802 Epidemiología Veterinaria",
+  "MV-803 Taller de Investigación I",
+  "MV-804 Clínica Quirúrgica de Animales Mayores",
+  "MV-805 Sanidad y Producción Acuícola",
+  "MV-806 Sanidad y Producción de Rumiantes Menores",
+  "MV-901 Taller de Investigación II",
+  "MV-902 Gestión y Administración Veterinaria",
+  "MV-903 Sanidad y Producción de Porcinos",
+  "MV-904 Sanidad y Producción de Bovinos",
+  "MV-905 Medicina de Animales de Compañía",
+  "MV-906 Salud Pública Veterinaria",
+  "MV-907 Sanidad y Producción de Equinos",
+  "MV-1001 Internado en Medicina Veterinaria",
+];
+
+// Plan 52 — códigos MV-0105 a MV-1012
+const PLAN52 = [
+  "MV-0105 Química",
+  "MV-0108 Introducción a las Ciencias Veterinarias",
+  "MV-0109 Manejo de Animales Menores",
+  "MV-0209 Biología Celular y Molecular",
+  "MV-0210 Zootecnia General",
+  "MV-0212 Bioquímica Animal",
+  "MV-0305 Bioestadística",
+  "MV-0308 Anatomía Veterinaria",
+  "MV-0309 Histología Veterinaria",
+  "MV-0310 Biofísica Aplicada a las Ciencias Veterinarias",
+  "MV-0403 Diseño Experimental",
+  "MV-0408 Deontología y Legislación Veterinaria",
+  "MV-0409 Gestión y Economía Veterinaria",
+  "MV-0410 Fisiología Veterinaria",
+  "MV-0411 Agrostología",
+  "MV-0412 Genética y Mejoramiento Animal",
+  "MV-0413 Práctica Pre-Profesional I",
+  "MV-0503 Microbiología Veterinaria",
+  "MV-0504 Inmunología Veterinaria",
+  "MV-0506 Farmacología y Toxicología Veterinaria",
+  "MV-0507 Alimentación y Nutrición Animal",
+  "MV-0509 Teriogenología",
+  "MV-0510 Industrialización de los Productos de Origen Animal",
+  "MV-0605 Patología Veterinaria I",
+  "MV-0608 Enfermedades Infecciosas de los Animales Domésticos",
+  "MV-0609 Formulación de Proyectos en Ciencias Veterinarias",
+  "MV-0610 Parasitología y Enfermedades Parasitarias",
+  "MV-0612 Anestesiología y Preoperatoria",
+  "MV-0613 Práctica Pre-Profesional II",
+  "MV-0614 Manejo de Fauna Silvestre",
+  "MV-0704 Patología Veterinaria II",
+  "MV-0709 Epidemiología Veterinaria y Control de Zoonosis",
+  "MV-0710 Patología Clínica Veterinaria",
+  "MV-0711 Control de Calidad e Inocuidad de los Alimentos",
+  "MV-0712 Clínica Quirúrgica de Animales Menores",
+  "MV-0713 Semiología Veterinaria",
+  "MV-0714 Taller de Tesis",
+  "MV-0808 Etología y Bienestar Animal",
+  "MV-0809 Sanidad y Producción Cuyes y Conejos",
+  "MV-0810 Diagnóstico por Imágenes",
+  "MV-0811 Clínica Quirúrgica de Animales Mayores",
+  "MV-0812 Sanidad y Producción Acuícola",
+  "MV-0813 Práctica Pre-Profesional III",
+  "MV-0814 Clínica de Animales Silvestres y Exóticos",
+  "MV-0908 Sanidad y Producción Avícola",
+  "MV-0909 Salud Pública Veterinaria",
+  "MV-0910 Sanidad y Producción de Porcinos",
+  "MV-0911 Sanidad y Producción de Bovinos",
+  "MV-0912 Sanidad y Producción de Rumiantes Menores",
+  "MV-0913 Medicina de Animales de Compañía",
+  "MV-0914 Sanidad y Producción de Equinos",
+  "MV-1009 Internado I",
+  "MV-1010 Internado II",
+  "MV-1011 Internado III",
+  "MV-1012 Internado IV",
+];
+
+let contadorSalida = 0;
+let salidas = [];
+
+// Número de solicitud
+// SALIDAS
+function agregarSalida() {
+  contadorSalida++;
+  const id = contadorSalida;
+  salidas.push(id);
+
+  const div = document.createElement('div');
+  div.className = 'salida-item';
+  div.id = `salida-${id}`;
+  div.innerHTML = `
+    <div class="salida-header">
+      <span>Salida #${id}</span>
+      <button class="btn-eliminar" onclick="eliminarSalida(${id})" title="Eliminar">×</button>
+    </div>
+    <div class="salida-body">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="grid-2">
+          <div class="campo">
+            <label>Plan de Estudios *</label>
+            <select class="sal-plan" data-id="${id}">
+              <option value="24">Plan 24</option>
+              <option value="52">Plan 52</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label>Asignatura *</label>
+            <select class="sal-asig" data-id="${id}">
+              <option value="">— Seleccione —</option>
+              ${PLAN24.map(a => `<option value="${a}">${a}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="campo">
+          <label>Lugar de la Salida *</label>
+          <input type="text" class="sal-lugar" data-id="${id}" placeholder="Ej: Granja Santa Rosa, Lurín" />
+        </div>
+        <div class="grid-3">
+          <div class="campo">
+            <label>Fecha *</label>
+            <input type="date" class="sal-fecha" data-id="${id}" />
+          </div>
+          <div class="campo">
+            <label>Hora de Llegada *</label>
+            <input type="time" class="sal-llegada" data-id="${id}" />
+          </div>
+          <div class="campo">
+            <label>Hora de Salida *</label>
+            <input type="time" class="sal-salida" data-id="${id}" />
+          </div>
+        </div>
+        <div class="campo" style="max-width:200px;">
+          <label>Cantidad de Alumnos *</label>
+          <input type="number" class="sal-alumnos" data-id="${id}" placeholder="0" min="1" max="999"
+                 oninput="actualizarResumen()" />
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('salidas-container').appendChild(div);
+
+  // Cambiar asignaturas al cambiar plan
+  div.querySelector('.sal-plan').addEventListener('change', function() {
+    const pid = parseInt(this.value);
+    const selAsig = div.querySelector('.sal-asig');
+    const curVal = selAsig.value;
+    const lista = pid === 24 ? PLAN24 : PLAN52;
+    selAsig.innerHTML = '<option value="">— Seleccione —</option>';
+    lista.forEach(a => {
+      const op = document.createElement('option');
+      op.value = a; op.textContent = a;
+      if (a === curVal) op.selected = true;
+      selAsig.appendChild(op);
+    });
+  });
+
+  actualizarResumen();
+}
+
+function eliminarSalida(id) {
+  const el = document.getElementById(`salida-${id}`);
+  if (el) {
+    el.style.animation = 'none';
+    el.style.transition = 'all 0.2s';
+    el.style.opacity = '0';
+    el.style.transform = 'scale(0.96)';
+    setTimeout(() => { el.remove(); actualizarResumen(); }, 200);
+  }
+  salidas = salidas.filter(s => s !== id);
+}
+
+function actualizarResumen() {
+  const items = document.querySelectorAll('.salida-item');
+  document.getElementById('res-salidas').textContent = items.length;
+
+  let totalAlumnos = 0;
+  const lugares = new Set();
+  items.forEach(item => {
+    const a = item.querySelector('.sal-alumnos');
+    const l = item.querySelector('.sal-lugar');
+    if (a && a.value) totalAlumnos += parseInt(a.value) || 0;
+    if (l && l.value.trim()) lugares.add(l.value.trim().toLowerCase());
+  });
+  document.getElementById('res-alumnos').textContent = totalAlumnos;
+  document.getElementById('res-lugares').textContent = lugares.size;
+}
+
+// VALIDACIÓN
+function validar() {
+  let ok = true;
+
+  const doc = document.getElementById('docente');
+  const errDoc = document.getElementById('err-docente');
+  if (!doc.value.trim()) {
+    doc.classList.add('error'); errDoc.classList.add('visible'); ok = false;
+  } else {
+    doc.classList.remove('error'); errDoc.classList.remove('visible');
+  }
+
+  const items = document.querySelectorAll('.salida-item');
+  if (items.length === 0) {
+    alert('Debe agregar al menos una salida de campo.');
+    ok = false;
+  }
+
+  items.forEach(item => {
+    ['sal-lugar','sal-fecha','sal-llegada','sal-salida','sal-alumnos'].forEach(cls => {
+      const el = item.querySelector('.' + cls);
+      if (el && !el.value.trim()) {
+        el.classList.add('error'); ok = false;
+        el.addEventListener('input', () => el.classList.remove('error'), {once:true});
+      }
+    });
+    const sa = item.querySelector('.sal-asig');
+    if (sa && !sa.value) {
+      sa.classList.add('error'); ok = false;
+      sa.addEventListener('change', () => sa.classList.remove('error'), {once:true});
+    }
+  });
+
+  return ok;
+}
+
+function abrirResumen() {
+  if (!validar()) return;
+
+  // Populate docente
+  document.getElementById('rv-docente').textContent = document.getElementById('docente').value;
+
+  // Populate salidas
+  const lista = document.getElementById('rv-salidas-lista');
+  lista.innerHTML = '';
+  document.querySelectorAll('.salida-item').forEach((item, i) => {
+    const plan = item.querySelector('.sal-plan')?.value || '—';
+    const asig = item.querySelector('.sal-asig')?.value || '—';
+    const lugar = item.querySelector('.sal-lugar')?.value || '—';
+    const fecha = item.querySelector('.sal-fecha')?.value || '—';
+    const llegada = item.querySelector('.sal-llegada')?.value || '—';
+    const salida = item.querySelector('.sal-salida')?.value || '—';
+    const alumnos = item.querySelector('.sal-alumnos')?.value || '—';
+
+    const fechaFmt = fecha !== '—'
+      ? new Date(fecha + 'T12:00:00').toLocaleDateString('es-PE', {day:'2-digit', month:'long', year:'numeric'})
+      : '—';
+
+    lista.innerHTML += `
+      <div class="rv-salida-bloque">
+        <div class="rv-salida-num">Salida #${i + 1}</div>
+        <div class="rv-row"><div class="rv-key">Plan</div><div class="rv-val">Plan ${plan}</div></div>
+        <div class="rv-row"><div class="rv-key">Asignatura</div><div class="rv-val">${asig}</div></div>
+        <div class="rv-row"><div class="rv-key">Lugar</div><div class="rv-val">${lugar}</div></div>
+        <div class="rv-row"><div class="rv-key">Fecha</div><div class="rv-val">${fechaFmt}</div></div>
+        <div class="rv-row"><div class="rv-key">Hora llegada</div><div class="rv-val">${llegada}</div></div>
+        <div class="rv-row"><div class="rv-key">Hora salida</div><div class="rv-val">${salida}</div></div>
+        <div class="rv-row"><div class="rv-key">Alumnos</div><div class="rv-val">${alumnos}</div></div>
+      </div>`;
+  });
+
+  document.getElementById('modal-overlay').classList.add('visible');
+}
+
+function cerrarModal() {
+  document.getElementById('modal-overlay').classList.remove('visible');
+}
+
+function formatFechaPDF(val) {
+  if (!val) return '—';
+  const d = new Date(val + 'T12:00:00');
+  const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  return `${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
+}
+
+function generarPDF() {
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({unit:'mm', format:'a4'});
+  const M = 20, W = 170, CX = 105;
+  let y = 15;
+
+  const OLIVE = [26, 74, 46];
+  const OLIVE_MID = [45, 106, 69];
+  const INK = [26, 30, 20];
+  const GRAY = [100, 105, 95];
+  const LGRAY = [210, 215, 205];
+  const GOLD = [200, 168, 75];
+
+  // Header bar
+  doc.setFillColor(...OLIVE);
+  doc.rect(0, 0, 210, 12, 'F');
+  doc.setFontSize(7); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+  doc.text('E.P. MEDICINA VETERINARIA · UNIVERSIDAD RICARDO PALMA', CX, 7.5, {align:'center'});
+  y = 20;
+
+  // Title block
+  doc.setDrawColor(...OLIVE); doc.setLineWidth(0.6); doc.line(M, y, M + W, y); y += 6;
+  doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.setTextColor(...INK);
+  doc.text('SOLICITUD DE SALIDA DE CAMPO', CX, y, {align:'center'}); y += 5;
+  doc.setFontSize(9); doc.setFont('helvetica','italic'); doc.setTextColor(...GRAY);
+  doc.text('Escuela Profesional de Medicina Veterinaria — URP', CX, y, {align:'center'}); y += 6;
+  doc.setDrawColor(...LGRAY); doc.setLineWidth(0.3); doc.line(M, y, M + W, y); y += 7;
+
+  // Docente
+  doc.setFillColor(240, 245, 238);
+  doc.setDrawColor(...OLIVE); doc.setLineWidth(0.5);
+  doc.rect(M, y, W, 6, 'FD');
+  doc.setFontSize(8.5); doc.setFont('helvetica','bold'); doc.setTextColor(...OLIVE);
+  doc.text('DATOS DEL DOCENTE RESPONSABLE', M + 3, y + 4); y += 10;
+
+  const docente = document.getElementById('docente').value;
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(...INK);
+  doc.text(`Docente: ${docente}`, M, y); y += 10;
+
+  doc.setDrawColor(...LGRAY); doc.setLineWidth(0.3); doc.line(M, y, M + W, y); y += 6;
+
+  // Salidas
+  doc.setFillColor(240, 245, 238);
+  doc.setDrawColor(...OLIVE); doc.setLineWidth(0.5);
+  doc.rect(M, y, W, 6, 'FD');
+  doc.setFontSize(8.5); doc.setFont('helvetica','bold'); doc.setTextColor(...OLIVE);
+  doc.text('SALIDAS DE CAMPO PROGRAMADAS', M + 3, y + 4); y += 10;
+
+  const items = document.querySelectorAll('.salida-item');
+  items.forEach((item, i) => {
+    // Check page space
+    if (y > 250) { doc.addPage(); y = 20; }
+
+    const plan = item.querySelector('.sal-plan')?.value || '—';
+    const asig = item.querySelector('.sal-asig')?.value || '—';
+    const lugar = item.querySelector('.sal-lugar')?.value || '—';
+    const fecha = item.querySelector('.sal-fecha')?.value;
+    const llegada = item.querySelector('.sal-llegada')?.value || '—';
+    const salida = item.querySelector('.sal-salida')?.value || '—';
+    const alumnos = item.querySelector('.sal-alumnos')?.value || '—';
+
+    if (i > 0) {
+      doc.setDrawColor(...LGRAY); doc.setLineWidth(0.2);
+      doc.line(M + 8, y, M + W - 8, y); y += 5;
+    }
+
+    doc.setFontSize(8.5); doc.setFont('helvetica','bold'); doc.setTextColor(...OLIVE_MID);
+    doc.text(`Salida N° ${i + 1}`, M, y); y += 5;
+
+    doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(...INK);
+    const asigLines = doc.splitTextToSize(`Asignatura (Plan ${plan}): ${asig}`, W);
+    doc.text(asigLines, M, y); y += asigLines.length * 5 + 1;
+
+    const lugarLines = doc.splitTextToSize(`Lugar: ${lugar}`, W);
+    doc.text(lugarLines, M, y); y += lugarLines.length * 5 + 1;
+
+    doc.text(`Fecha: ${formatFechaPDF(fecha)}`, M, y);
+    doc.text(`Hora llegada: ${llegada}   Hora salida: ${salida}`, M + 90, y); y += 6;
+    doc.text(`Cantidad de alumnos: ${alumnos}`, M, y); y += 8;
+  });
+
+  // Totals summary
+  doc.setDrawColor(...LGRAY); doc.setLineWidth(0.3); doc.line(M, y, M + W, y); y += 6;
+  const totalAlumnos = Array.from(document.querySelectorAll('.sal-alumnos'))
+    .reduce((s, el) => s + (parseInt(el.value) || 0), 0);
+  doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...OLIVE);
+  doc.text(`Total de salidas: ${items.length}   ·   Total de alumnos: ${totalAlumnos}`, M, y); y += 14;
+
+  // Signature
+  const today = new Date();
+  const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(...INK);
+  doc.text(`Surco, ${today.getDate()} de ${meses[today.getMonth()]} de ${today.getFullYear()}`, CX + 25, y, {align:'right'}); y += 20;
+
+  doc.setDrawColor(...INK); doc.setLineWidth(0.4);
+  doc.line(CX - 20, y, M + W, y);
+  doc.setFontSize(8.5); doc.setTextColor(...GRAY);
+  doc.text('Firma del Docente', CX + 8, y + 4, {align:'center'});
+  doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(...INK);
+  doc.text(docente, CX + 8, y + 9, {align:'center'});
+
+  // Footer on all pages
+  const pages = doc.getNumberOfPages();
+  for (let p = 1; p <= pages; p++) {
+    doc.setPage(p);
+    doc.setFillColor(...OLIVE);
+    doc.rect(0, 285, 210, 12, 'F');
+    doc.setFontSize(7); doc.setFont('helvetica','normal'); doc.setTextColor(255,255,255);
+    doc.text('EPMV-URP · Solicitud de Salida de Campo', M, 291);
+    doc.text(`Página ${p} de ${pages}`, M + W, 291, {align:'right'});
+  }
+
+  const fname = docente
+    ? `SalidaCampo_${docente.split(' ').slice(0,2).join('_')}_EPMV.pdf`
+    : 'SalidaCampo_EPMV.pdf';
+  doc.save(fname);
+}
+
+function limpiarFormulario() {
+  if (!confirm('¿Desea limpiar el formulario? Se perderán los datos ingresados.')) return;
+  document.getElementById('docente').value = '';
+  document.getElementById('salidas-container').innerHTML = '';
+  salidas = []; contadorSalida = 0;
+  actualizarResumen();
+}
+
+// Init: agregar una salida vacía al cargar
+window.addEventListener('load', () => { agregarSalida(); });
+</script>
+</body>
+</html>
